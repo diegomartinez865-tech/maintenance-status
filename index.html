@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Maintenance Status — St. Brigid · St. James · St. James School</title>
+<style>
+:root{--bg:#f4f6f9;--surface:#fff;--text:#111827;--muted:#6b7280;--border:#e5e7eb;--primary:#1e3a5f;--new:#2563eb;--prog:#d97706;--done:#16a34a;--radius:12px;--shadow:0 2px 8px rgba(15,23,42,.06)}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding-bottom:3rem}
+header{background:linear-gradient(135deg,#1e3a5f,#2c5282);color:#fff;padding:2rem 1rem 2.25rem}.container{max-width:1120px;margin:0 auto;padding:0 1rem}
+header h1{font-size:clamp(1.35rem,2.8vw,1.95rem);margin-bottom:.4rem}.meta{display:flex;flex-wrap:wrap;gap:.75rem 1.25rem;font-size:.9rem;color:#dbeafe}
+.live{display:inline-flex;gap:.4rem;align-items:center;background:rgba(255,255,255,.14);padding:.2rem .65rem;border-radius:999px;font-size:.8rem;color:#fff}.dot{width:8px;height:8px;border-radius:50%;background:#4ade80}
+main{margin-top:-1.25rem}.counters{display:grid;grid-template-columns:repeat(3,1fr);gap:.85rem;margin-bottom:1.5rem}
+.counter{background:var(--surface);border-radius:var(--radius);padding:1.1rem 1.25rem;box-shadow:var(--shadow);border-top:4px solid var(--border)}
+.counter.new{border-top-color:var(--new)}.counter.prog{border-top-color:var(--prog)}.counter.done{border-top-color:var(--done)}
+.label{font-size:.8rem;font-weight:600;text-transform:uppercase;color:var(--muted)}.value{font-size:2rem;font-weight:800}
+.controls{background:var(--surface);border-radius:var(--radius);padding:1rem;box-shadow:var(--shadow);margin-bottom:1.75rem;display:flex;flex-direction:column;gap:.85rem}
+input{width:100%;padding:.7rem 1rem;border:1px solid var(--border);border-radius:8px;font-size:.95rem}
+.pills{display:flex;flex-wrap:wrap;gap:.5rem}.btn{border:1px solid var(--border);background:#f9fafb;padding:.45rem .9rem;border-radius:999px;cursor:pointer}.btn.active{background:var(--primary);color:#fff}
+.section{margin-bottom:2rem}.section h2{font-size:1.15rem;border-bottom:2px solid var(--border);padding-bottom:.4rem;margin-bottom:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{background:var(--surface);border-radius:var(--radius);padding:1.15rem 1.2rem;box-shadow:var(--shadow);border-left:4px solid var(--border)}
+.card.new{border-left-color:var(--new)}.card.prog{border-left-color:var(--prog)}.card.done{border-left-color:var(--done)}
+.top{display:flex;justify-content:space-between;gap:.75rem}.problem{font-weight:700}.badge{font-size:.72rem;font-weight:700;text-transform:uppercase;padding:.22rem .55rem;border-radius:6px;height:fit-content}
+.high{background:#fee2e2;color:#991b1b}.medium{background:#ffedd5;color:#9a3412}.low{background:#f1f5f9;color:#334155}
+.details{margin-top:.65rem;font-size:.9rem}.dates{border-top:1px solid var(--border);margin-top:.85rem;padding-top:.65rem;font-size:.8rem;color:var(--muted)}
+.empty,.error{background:var(--surface);border-radius:var(--radius);padding:2.5rem 1.25rem;text-align:center;color:var(--muted);box-shadow:var(--shadow)}
+.error{color:#991b1b;background:#fef2f2}@media(max-width:600px){.grid{grid-template-columns:1fr}.value{font-size:1.55rem}}
+</style></head><body>
+<header><div class="container"><h1 id="title">Maintenance Status — St. Brigid · St. James · St. James School</h1>
+<div class="meta"><span id="updated">Last updated: Loading…</span><span class="live"><span class="dot"></span>Auto-refreshes every 60s</span></div></div></header>
+<main class="container">
+<section class="counters"><div class="counter new"><div class="label">New</div><div class="value" id="c-new">0</div></div>
+<div class="counter prog"><div class="label">In progress</div><div class="value" id="c-prog">0</div></div>
+<div class="counter done"><div class="label">Completed</div><div class="value" id="c-done">0</div></div></section>
+<section class="controls"><input type="search" id="search" placeholder="Search by problem, location, or name…"/>
+<div class="pills"><button class="btn active" data-b="all">All buildings</button><button class="btn" data-b="St. Brigid">St. Brigid</button><button class="btn" data-b="St. James">St. James</button><button class="btn" data-b="St. James School">St. James School</button></div></section>
+<div id="content"><div class="empty">Loading maintenance requests…</div></div></main>
+<script>
+const SHEET_ID="1kQ-IE_cR10NoKlUUZ2JLBOQZZIIttAulnxLOy0QoOEg",SHEET_NAME="Sheet1";
+let all=[],building="all",query="";const $=id=>document.getElementById(id);
+function scrub(t){return String(t||"").replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,"[redacted]").replace(/(\+?\d[\d\s().-]{7,}\d)/g,"[redacted]")}
+function esc(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML}
+function parseCSV(text){const rows=[];let row=[],cur="",q=false;for(let i=0;i<text.length;i++){const c=text[i],n=text[i+1];
+if(q){if(c=='"'&&n=='"'){cur+='"';i++}else if(c=='"')q=false;else cur+=c}
+else if(c=='"')q=true;else if(c==","){row.push(cur.trim());cur=""}
+else if(c=="\n"||c=="\r"){if(c=="\r"&&n=="\n")i++;row.push(cur.trim());rows.push(row);row=[];cur=""}else cur+=c}
+if(cur||row.length){row.push(cur.trim());rows.push(row)}return rows}
+function status(r){r=(r||"").toLowerCase();return r.includes("progress")?"In progress":(r=="completed"||r=="done"||r=="closed")?"Completed":"New"}
+function urgency(r){r=(r||"").toLowerCase();return r=="high"?"High":r.startsWith("med")?"Medium":"Low"}
+async function load(){try{const url="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(SHEET_NAME)+"&_="+Date.now();
+const res=await fetch(url,{cache:"no-store"});if(!res.ok)throw new Error(res.status);
+const rows=parseCSV(await res.text());
+if(rows[0]&&rows[0][0])$("title").textContent=scrub(rows[0][0]);
+$("updated").textContent=rows[1]&&rows[1][0]?scrub(rows[1][0]):"Last updated: "+new Date().toLocaleString("en-US");
+all=rows.slice(3).filter(r=>r.some(c=>c.trim())).map(r=>({problem:scrub(r[0]),building:scrub(r[1]),location:scrub(r[2]),urgency:urgency(r[3]),status:status(r[4]),requested:scrub(r[5]),completed:scrub(r[6])}));
+render()}catch(e){$("content").innerHTML='<div class="error">Unable to load maintenance data right now. Please make sure the Google Sheet is shared as Anyone with the link can view.</div>'}}
+function card(r){const cls=r.status=="Completed"?"done":r.status=="In progress"?"prog":"new";
+return '<article class="card '+cls+'"><div class="top"><div class="problem">'+esc(r.problem||"Untitled request")+'</div><span class="badge '+r.urgency.toLowerCase()+'">'+r.urgency+'</span></div><div class="details"><div><strong>Building:</strong> '+esc(r.building||"—")+'</div><div><strong>Location:</strong> '+esc(r.location||"—")+'</div></div><div class="dates"><div><strong>Requested:</strong> '+esc(r.requested||"—")+'</div>'+(r.status=="Completed"&&r.completed?'<div><strong>Completed:</strong> '+esc(r.completed)+'</div>':"")+'</div></article>'}
+function render(){const f=all.filter(r=>(building=="all"||r.building==building)&&(!query||(r.problem+" "+r.location+" "+r.building).toLowerCase().includes(query)));
+const g={"New":f.filter(r=>r.status=="New"),"In progress":f.filter(r=>r.status=="In progress"),"Completed":f.filter(r=>r.status=="Completed")};
+$("c-new").textContent=g["New"].length;$("c-prog").textContent=g["In progress"].length;$("c-done").textContent=g["Completed"].length;
+if(!all.length){$("content").innerHTML='<div class="empty">No maintenance requests yet.</div>';return}
+$("content").innerHTML=Object.keys(g).map(k=>'<section class="section"><h2>'+k+' ('+g[k].length+')</h2>'+(g[k].length?'<div class="grid">'+g[k].map(card).join("")+'</div>':'<p>No '+k.toLowerCase()+' requests matching your filters.</p>')+'</section>').join("")}
+document.querySelectorAll(".btn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");building=b.dataset.b;render()});
+$("search").oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
+load();setInterval(load,60000);
+</script></body></html>
