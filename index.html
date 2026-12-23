@@ -25,7 +25,7 @@ input{width:100%;padding:.7rem 1rem;border:1px solid var(--border);border-radius
 .error{color:#991b1b;background:#fef2f2}@media(max-width:600px){.grid{grid-template-columns:1fr}.value{font-size:1.55rem}}
 </style></head><body>
 <header><div class="container"><h1 id="title">Maintenance Status — St. Brigid · St. James · St. James School</h1>
-<div class="meta"><span id="updated">Last updated: Loading…</span><a class="newreq" href="https://docs.google.com/forms/d/e/1FAIpQLSd3XnTioWXji2Xmrg4OFHWF0-H7HpryZiUH3cTNN0FULT1zzg/viewform" target="_blank" rel="noopener">+ New request</a><span class="live"><span class="dot"></span>Auto-refreshes every 60s</span></div></div></header>
+<div class="meta"><span id="updated">Last updated: Loading…</span><a class="newreq" href="https://docs.google.com/forms/d/e/1FAIpQLSd3XnTioWXji2Xmrg4OFHWF0-H7HpryZiUH3cTNN0FULT1zzg/viewform" target="_blank" rel="noopener">+ New request</a><span class="live"><span class="dot"></span>Auto-refreshes every 15s</span></div></div></header>
 <main class="container">
 <section class="counters"><div class="counter new"><div class="label">New</div><div class="value" id="c-new">0</div></div>
 <div class="counter prog"><div class="label">In progress</div><div class="value" id="c-prog">0</div></div>
@@ -61,5 +61,5 @@ if(!all.length){$("content").innerHTML='<div class="empty">No maintenance reques
 $("content").innerHTML=Object.keys(g).map(k=>'<section class="section"><h2>'+k+' ('+g[k].length+')</h2>'+(g[k].length?'<div class="grid">'+g[k].map(card).join("")+'</div>':'<p>No '+k.toLowerCase()+' requests matching your filters.</p>')+'</section>').join("")}
 document.querySelectorAll(".btn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".btn").forEach(x=>x.classList.remove("active"));b.classList.add("active");building=b.dataset.b;render()});
 $("search").oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
-load();setInterval(load,60000);
+load();setInterval(load,15000);
 </script></body></html>
